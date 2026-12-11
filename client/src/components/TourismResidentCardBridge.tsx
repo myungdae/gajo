@@ -121,6 +121,7 @@ export default function TourismResidentCardBridge({
       <p className="resident-card-privacy">{bridge.privacyNotice}</p>
       {quiz && <div className="resident-card-quiz">
         <p className="resident-card-program">개인정보 없는 대병면 여행 퀴즈</p>
+        <p className="resident-card-quiz-progress">문제 {quizIndex + 1} / {bridge.quizzes.length} · 세 문제를 모두 맞혀야 혜택권이 발급됩니다.</p>
         <h3>{quiz.question}</h3>
         <div className="resident-card-quiz-choices">
           {quiz.choices.map((choice) => (
@@ -137,17 +138,20 @@ export default function TourismResidentCardBridge({
         {quizResult === 'CORRECT' && (
           <div className="resident-card-quiz-success" role="status">
             <p>{quiz.successMessage}</p>
-            {bridge.quizzes.length > 1 && (
+            {quizIndex < bridge.quizzes.length - 1 && !coupon && (
               <button
                 type="button"
                 className="btn btn-outline"
                 onClick={() => {
-                  setQuizIndex((quizIndex + 1) % bridge.quizzes.length);
+                  setQuizIndex(quizIndex + 1);
                   setQuizResult(undefined);
                 }}
               >
                 다음 대병면 문제
               </button>
+            )}
+            {quizIndex === bridge.quizzes.length - 1 && !coupon && (
+              <p>세 문제의 완료 여부를 확인하고 혜택권을 발급하고 있습니다.</p>
             )}
           </div>
         )}

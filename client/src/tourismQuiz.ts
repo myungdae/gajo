@@ -8,7 +8,7 @@ export type TourismQuiz = {
 };
 
 export function tourismQuizStorageKey(regionId: string, quizId: string) {
-  return `exkovia:tourism-quiz:${regionId}:${quizId}`;
+  return `exkovia:tourism-quiz:v2:${regionId}:${quizId}`;
 }
 
 export function isCorrectTourismQuizChoice(

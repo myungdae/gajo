@@ -15,6 +15,7 @@ test('official resident-card verification stays outside the anonymous journey', 
   assert.match(component, /bridge\.privacyNotice/);
   assert.match(component, /개인정보 없는 대병면 여행 퀴즈/);
   assert.match(component, /다음 대병면 문제/);
+  assert.match(component, /세 문제를 모두 맞혀야 혜택권이 발급됩니다/);
   assert.match(component, /합천 연결패스 익명 혜택권/);
   assert.match(component, /issueTourismQuizCoupon/);
   assert.match(component, /coupon\.qrUrl/);

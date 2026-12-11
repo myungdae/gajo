@@ -21,7 +21,7 @@ test('the Hapcheon quiz accepts only a configured choice and stores no visitor i
   assert.equal(isCorrectTourismQuizChoice(quiz, '임의 입력'), false);
   assert.equal(
     tourismQuizStorageKey('hapcheon', quiz.quizId),
-    'exkovia:tourism-quiz:hapcheon:hapcheon-haeinsa-01',
+    'exkovia:tourism-quiz:v2:hapcheon:hapcheon-haeinsa-01',
   );
 });
 
