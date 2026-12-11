@@ -173,7 +173,8 @@ export default function TourismResidentCardBridge({
           <img src={coupon.qrUrl} alt={`합천 연결패스 쿠폰 ${coupon.couponCode} QR`} />
           <strong className="quiz-coupon-code">{coupon.couponCode}</strong>
           <p><small>유효기간: {new Date(coupon.expiresAt).toLocaleString('ko-KR')}까지 · 1회 사용</small></p>
-          <p className="resident-card-privacy">이름·전화번호 없이 익명 여행번호와 사용 여부만 기록됩니다.</p>
+          <p><strong>이 혜택권은 합천군 내 등록된 참여업체에서 발급 당일 자정까지 1회 사용할 수 있습니다.</strong></p>
+          <p className="resident-card-privacy">현재 위치를 추적하지 않으며, 이름·전화번호 없이 쿠폰 발급과 사용 여부만 기록됩니다.</p>
         </div>
       )}
       {couponError && <p role="alert">{couponError}</p>}

@@ -19,6 +19,8 @@ test('official resident-card verification stays outside the anonymous journey', 
   assert.match(component, /issueTourismQuizCoupon/);
   assert.match(component, /coupon\.qrUrl/);
   assert.match(component, /1회 사용/);
+  assert.match(component, /합천군 내 등록된 참여업체/);
+  assert.match(component, /현재 위치를 추적하지 않으며/);
   assert.match(component, /target="_blank"/);
   assert.doesNotMatch(component, /password|주민등록|전화번호.*입력/);
 });
