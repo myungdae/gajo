@@ -205,3 +205,32 @@ export class BenefitDailyCounter {
 export type BenefitDailyCounterDocument = BenefitDailyCounter & Document;
 export const BenefitDailyCounterSchema =
   SchemaFactory.createForClass(BenefitDailyCounter);
+
+@Schema({ timestamps: true })
+export class TourismQuizCoupon {
+  @Prop({ required: true, unique: true, index: true }) couponCode: string;
+  @Prop({ required: true, index: true }) regionId: string;
+  @Prop({ required: true, index: true }) anonymousTripId: string;
+  @Prop({ required: true, index: true }) issuedDate: string;
+  @Prop({ required: true, default: 'ISSUED', index: true }) status:
+    'ISSUED' | 'REDEEMED' | 'EXPIRED';
+  @Prop({ required: true }) issuedAt: Date;
+  @Prop({ required: true, index: true }) expiresAt: Date;
+  @Prop() redeemedAt?: Date;
+  @Prop({ index: true }) redeemedPartnerId?: string;
+  @Prop({ index: true }) retentionExpiresAt?: Date;
+}
+export type TourismQuizCouponDocument = TourismQuizCoupon & Document;
+export const TourismQuizCouponSchema =
+  SchemaFactory.createForClass(TourismQuizCoupon);
+TourismQuizCouponSchema.index(
+  { regionId: 1, anonymousTripId: 1, issuedDate: 1 },
+  { unique: true },
+);
+TourismQuizCouponSchema.index(
+  { retentionExpiresAt: 1 },
+  {
+    expireAfterSeconds: 0,
+    partialFilterExpression: { retentionExpiresAt: { $type: 'date' } },
+  },
+);

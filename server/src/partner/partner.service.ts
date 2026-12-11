@@ -21,6 +21,8 @@ import {
   PartnerBenefit,
   PartnerBenefitDocument,
   PartnerDocument,
+  TourismQuizCoupon,
+  TourismQuizCouponDocument,
   PARTNER_APPLICATION_FINGERPRINT_INDEX,
 } from './partner.schema';
 import { partnerApplicationFingerprint } from './public-write-security';
@@ -116,6 +118,8 @@ export class PartnerService implements OnModuleInit {
     private redemptions: Model<BenefitRedemptionDocument>,
     @InjectModel(BenefitDailyCounter.name)
     private dailyCounters: Model<BenefitDailyCounterDocument>,
+    @InjectModel(TourismQuizCoupon.name)
+    private quizCoupons: Model<TourismQuizCouponDocument>,
   ) {}
   async onModuleInit() {
     if (!automaticBootstrapSeedEnabled()) {
@@ -159,6 +163,84 @@ export class PartnerService implements OnModuleInit {
   }
   private hash(v: string) {
     return createHash('sha256').update(v).digest('hex');
+  }
+  private couponExpiry(now: Date) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(now).split('-').map(Number);
+    return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 14, 59, 59, 999));
+  }
+  private publicCoupon(row: any) {
+    return {
+      couponCode: row.couponCode,
+      regionId: row.regionId,
+      status: row.status,
+      issuedAt: row.issuedAt,
+      expiresAt: row.expiresAt,
+      redeemedAt: row.redeemedAt,
+      qrUrl: `/api/partners/quiz-coupons/${encodeURIComponent(row.couponCode)}/qr`,
+    };
+  }
+  async issueQuizCoupon(input: any) {
+    this.validIdentity(input?.anonymousTripId, input?.regionId);
+    if (input.regionId !== 'hapcheon')
+      throw new BadRequestException('quiz coupon is not configured for this region');
+    const required: Record<string, string> = {
+      'daebyeong-water-center-01': '합천댐 물문화관',
+      'daebyeong-hwanggang-02': '황강',
+      'daebyeong-lake-food-03': '메기탕',
+    };
+    const answers = Object.fromEntries(
+      (Array.isArray(input.answers) ? input.answers : []).map((x: any) => [x?.quizId, x?.choice]),
+    );
+    if (Object.entries(required).some(([id, answer]) => answers[id] !== answer))
+      throw new BadRequestException('대병면 퀴즈를 모두 완료해 주세요.');
+    const now = new Date(), issuedDate = seoulDateKey(now);
+    const prior: any = await this.quizCoupons.findOne({
+      regionId: input.regionId,
+      anonymousTripId: input.anonymousTripId,
+      issuedDate,
+    }).lean();
+    if (prior) return this.publicCoupon(prior);
+    const row: any = await this.quizCoupons.create({
+      couponCode: `HC-${randomBytes(4).toString('hex').toUpperCase()}`,
+      regionId: input.regionId,
+      anonymousTripId: input.anonymousTripId,
+      issuedDate,
+      status: 'ISSUED',
+      issuedAt: now,
+      expiresAt: this.couponExpiry(now),
+      retentionExpiresAt: new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000),
+    });
+    return this.publicCoupon(row);
+  }
+  async quizCoupon(code: string) {
+    const row: any = await this.quizCoupons.findOne({ couponCode: code }).lean();
+    if (!row) throw new NotFoundException('쿠폰을 찾을 수 없습니다.');
+    if (row.status === 'ISSUED' && new Date(row.expiresAt) <= new Date()) {
+      await this.quizCoupons.updateOne({ couponCode: code, status: 'ISSUED' }, { $set: { status: 'EXPIRED' } });
+      row.status = 'EXPIRED';
+    }
+    return this.publicCoupon(row);
+  }
+  async quizCouponQr(code: string) {
+    const coupon = await this.quizCoupon(code);
+    const target = `https://exkovia.com/coupon/${encodeURIComponent(code)}`;
+    return { data: await QRCode.toBuffer(target, { type: 'png', width: 512, margin: 3 }), target, coupon };
+  }
+  async redeemQuizCoupon(slug: string, code: string, key: string) {
+    const partner: any = await this.owned(slug, key);
+    if (!isPublicPartner(partner))
+      throw new ForbiddenException('운영 중인 승인 파트너만 쿠폰을 사용할 수 있습니다.');
+    const now = new Date();
+    const row: any = await this.quizCoupons.findOneAndUpdate(
+      { couponCode: code, regionId: partner.regionId, status: 'ISSUED', expiresAt: { $gt: now } },
+      { $set: { status: 'REDEEMED', redeemedAt: now, redeemedPartnerId: partner.partnerId } },
+      { new: true },
+    );
+    if (!row) throw new BadRequestException('사용할 수 없거나 만료된 쿠폰입니다.');
+    await this.event('QUIZ_COUPON_REDEEMED', partner, row.anonymousTripId, { couponCode: code }, `quiz-coupon:${code}`);
+    return this.publicCoupon(row);
   }
   private validIdentity(trip: string, region: string) {
     if (!UUID.test(trip) || !REGION.test(region))

@@ -11,6 +11,8 @@ import {
   PartnerBenefit,
   PartnerBenefitSchema,
   PartnerSchema,
+  TourismQuizCoupon,
+  TourismQuizCouponSchema,
 } from './partner.schema';
 import {
   PartnerAdminController,
@@ -31,6 +33,7 @@ import {
       { name: PartnerActivity.name, schema: PartnerActivitySchema },
       { name: BenefitRedemption.name, schema: BenefitRedemptionSchema },
       { name: BenefitDailyCounter.name, schema: BenefitDailyCounterSchema },
+      { name: TourismQuizCoupon.name, schema: TourismQuizCouponSchema },
     ]),
   ],
   controllers: [PartnerController, PartnerAdminController],

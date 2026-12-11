@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
   fetchTourismResidentCard,
+  issueTourismQuizCoupon,
   type TourismResidentCardBridge as Bridge,
+  type TourismQuizCoupon,
 } from '../api/client';
+import { ensureTripSession } from '../tripSession';
 import {
   isCorrectTourismQuizChoice,
   firstUnansweredTourismQuizIndex,
@@ -19,6 +22,25 @@ export default function TourismResidentCardBridge({
   const [bridge, setBridge] = useState<Bridge>();
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizResult, setQuizResult] = useState<'CORRECT' | 'RETRY'>();
+  const [coupon, setCoupon] = useState<TourismQuizCoupon>();
+  const [couponError, setCouponError] = useState('');
+
+  const issueCoupon = async (result: Bridge) => {
+    try {
+      const trip = ensureTripSession(result.regionId);
+      setCoupon(await issueTourismQuizCoupon({
+        regionId: result.regionId,
+        anonymousTripId: trip.anonymousTripId,
+        answers: result.quizzes.map((item) => ({
+          quizId: item.quizId,
+          choice: item.correctChoice,
+        })),
+      }));
+      setCouponError('');
+    } catch (error: any) {
+      setCouponError(error?.response?.data?.message || '혜택권을 발급하지 못했습니다.');
+    }
+  };
 
   useEffect(() => {
     let live = true;
@@ -41,8 +63,10 @@ export default function TourismResidentCardBridge({
                   tourismQuizStorageKey(result.regionId, quiz.quizId),
                 ) === 'CORRECT',
             )
-          )
+          ) {
             setQuizResult('CORRECT');
+            void issueCoupon(result);
+          }
         } catch {
           // A blocked storage API must not block the visitor flow.
         }
@@ -59,7 +83,7 @@ export default function TourismResidentCardBridge({
     if (!quiz) return;
     const correct = isCorrectTourismQuizChoice(quiz, choice);
     setQuizResult(correct ? 'CORRECT' : 'RETRY');
-    if (correct)
+    if (correct) {
       try {
         sessionStorage.setItem(
           tourismQuizStorageKey(bridge.regionId, quiz.quizId),
@@ -68,6 +92,15 @@ export default function TourismResidentCardBridge({
       } catch {
         // The answer remains visible even when storage is unavailable.
       }
+      const finished = bridge.quizzes.every((item) =>
+        item.quizId === quiz.quizId
+          ? true
+          : sessionStorage.getItem(
+              tourismQuizStorageKey(bridge.regionId, item.quizId),
+            ) === 'CORRECT',
+      );
+      if (finished) void issueCoupon(bridge);
+    }
   };
   return (
     <section className="resident-card-bridge" aria-labelledby="resident-card-title">
@@ -132,6 +165,18 @@ export default function TourismResidentCardBridge({
           </p>
         </div>
       )}
+      {coupon && (
+        <div className="quiz-coupon" role="status" aria-labelledby="quiz-coupon-title">
+          <p className="resident-card-program">대병면 퀴즈 완료</p>
+          <h3 id="quiz-coupon-title">합천 연결패스 익명 혜택권</h3>
+          <p>참여업체에서 아래 QR 또는 쿠폰 번호를 보여주세요.</p>
+          <img src={coupon.qrUrl} alt={`합천 연결패스 쿠폰 ${coupon.couponCode} QR`} />
+          <strong className="quiz-coupon-code">{coupon.couponCode}</strong>
+          <p><small>유효기간: {new Date(coupon.expiresAt).toLocaleString('ko-KR')}까지 · 1회 사용</small></p>
+          <p className="resident-card-privacy">이름·전화번호 없이 익명 여행번호와 사용 여부만 기록됩니다.</p>
+        </div>
+      )}
+      {couponError && <p role="alert">{couponError}</p>}
     </section>
   );
 }

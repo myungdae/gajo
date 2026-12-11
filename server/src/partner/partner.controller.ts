@@ -55,6 +55,30 @@ export class PartnerController {
   redeem(@Param('id') id: string, @Body() body: any) {
     return this.service.requestRedemption(id, body);
   }
+  @Post('quiz-coupons') @PublicWriteLimit('BENEFIT_REDEMPTION')
+  issueQuizCoupon(@Body() body: any) {
+    return this.service.issueQuizCoupon(body);
+  }
+  @Get('quiz-coupons/:code')
+  quizCoupon(@Param('code') code: string) {
+    return this.service.quizCoupon(code);
+  }
+  @Get('quiz-coupons/:code/qr')
+  async quizCouponQr(@Param('code') code: string, @Res() response: Response) {
+    const asset = await this.service.quizCouponQr(code);
+    response.setHeader('Content-Type', 'image/png');
+    response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('X-QR-Target', asset.target);
+    response.send(asset.data);
+  }
+  @Patch(':slug/quiz-coupons/:code') @PublicWriteLimit('OWNER_MANAGEMENT')
+  redeemQuizCoupon(
+    @Param('slug') slug: string,
+    @Param('code') code: string,
+    @Headers('x-partner-key') key: string,
+  ) {
+    return this.service.redeemQuizCoupon(slug, code, key);
+  }
   @Post(':slug/benefits') @PublicWriteLimit('OWNER_MANAGEMENT') benefit(
     @Param('slug') slug: string,
     @Headers('x-partner-key') key: string,

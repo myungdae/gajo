@@ -6,6 +6,7 @@ import {
   downloadPartnerPrintQr,
   downloadPartnerTestQr,
   fetchPartnerMetrics,
+  redeemTourismQuizCoupon,
 } from "../api/client";
 export default function PartnerConsolePage() {
   const { partnerSlug: routePartnerSlug = "" } = useParams(),
@@ -13,6 +14,7 @@ export default function PartnerConsolePage() {
     [key, setKey] = useState(""),
     [metrics, setMetrics] = useState<any>(),
     [redemption, setRedemption] = useState(""),
+    [quizCoupon, setQuizCoupon] = useState(() => new URLSearchParams(window.location.search).get('coupon') || ''),
     [message, setMessage] = useState(""),
     [benefit, setBenefit] = useState<any>({ benefitType: "NONE" });
   const load = async () => {
@@ -45,6 +47,15 @@ export default function PartnerConsolePage() {
       );
     } catch {
       setMessage("혜택 내용과 관리 키를 확인해 주세요.");
+    }
+  };
+  const redeemQuizCoupon = async () => {
+    try {
+      const result = await redeemTourismQuizCoupon(partnerSlug, quizCoupon.trim().toUpperCase(), key);
+      setMessage(result.status === 'REDEEMED' ? '익명 혜택권 사용을 완료했습니다.' : `쿠폰 상태: ${result.status}`);
+      void load();
+    } catch (error: any) {
+      setMessage(error?.response?.data?.message || '사용할 수 없는 혜택권입니다.');
     }
   };
   const downloadPrintQr = async (format: "svg" | "png") => {
@@ -140,6 +151,18 @@ export default function PartnerConsolePage() {
           onClick={() => downloadQr("visit", "png")}
         >
           현장 방문확인 QR PNG
+        </button>
+      </section>
+      <section>
+        <h2>퀴즈 혜택권 사용 확인</h2>
+        <p>관광객의 QR 화면에 표시된 쿠폰 번호를 확인해 주세요.</p>
+        <input
+          placeholder="HC-XXXXXXXX"
+          value={quizCoupon}
+          onChange={(e) => setQuizCoupon(e.target.value)}
+        />
+        <button className="btn btn-primary" onClick={redeemQuizCoupon} disabled={!quizCoupon || !key}>
+          익명 혜택권 사용 처리
         </button>
       </section>
       <section>

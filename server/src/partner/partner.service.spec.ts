@@ -54,21 +54,56 @@ function models() {
     create: jest.fn(),
   };
   const daily: any = { findOneAndUpdate: jest.fn(), updateOne: jest.fn() };
+  const quizCoupons: any = {
+    findOne: jest.fn(),
+    findOneAndUpdate: jest.fn(),
+    updateOne: jest.fn(),
+    create: jest.fn(),
+  };
   return {
     partners,
     benefits,
     activities,
     redemptions,
     daily,
+    quizCoupons,
     service: new PartnerService(
       partners,
       benefits,
       activities,
       redemptions,
       daily,
+      quizCoupons,
     ),
   };
 }
+describe('anonymous Dae-byeong quiz coupon', () => {
+  const answers = [
+    { quizId: 'daebyeong-water-center-01', choice: '합천댐 물문화관' },
+    { quizId: 'daebyeong-hwanggang-02', choice: '황강' },
+    { quizId: 'daebyeong-lake-food-03', choice: '메기탕' },
+  ];
+  it('issues one same-day coupon only after every correct answer', async () => {
+    const m = models();
+    m.quizCoupons.findOne.mockReturnValue(query(null));
+    m.quizCoupons.create.mockImplementation(async (value: any) => value);
+    await expect(m.service.issueQuizCoupon({ regionId: 'hapcheon', anonymousTripId: trip, answers: answers.slice(0, 2) })).rejects.toBeInstanceOf(BadRequestException);
+    const result: any = await m.service.issueQuizCoupon({ regionId: 'hapcheon', anonymousTripId: trip, answers });
+    expect(result.couponCode).toMatch(/^HC-[0-9A-F]{8}$/);
+    expect(result.status).toBe('ISSUED');
+    expect(m.quizCoupons.create).toHaveBeenCalledTimes(1);
+  });
+  it('allows an operating partner to redeem a valid coupon once', async () => {
+    const m = models();
+    m.partners.findOne.mockResolvedValue(operating);
+    m.quizCoupons.findOneAndUpdate
+      .mockResolvedValueOnce({ couponCode: 'HC-12345678', regionId: 'hapcheon', status: 'REDEEMED', anonymousTripId: trip, expiresAt: new Date(Date.now() + 10000) })
+      .mockResolvedValueOnce(null);
+    m.activities.create.mockResolvedValue({});
+    await expect(m.service.redeemQuizCoupon('one', 'HC-12345678', key)).resolves.toMatchObject({ status: 'REDEEMED' });
+    await expect(m.service.redeemQuizCoupon('one', 'HC-12345678', key)).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
 describe('partner publication and lifecycle', () => {
   it('keeps draft paused ended and reverify partners private', () => {
     for (const status of ['DRAFT', 'PAUSED', 'ENDED', 'REVERIFY_REQUIRED'])

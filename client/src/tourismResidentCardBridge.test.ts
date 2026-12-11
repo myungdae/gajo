@@ -15,6 +15,10 @@ test('official resident-card verification stays outside the anonymous journey', 
   assert.match(component, /bridge\.privacyNotice/);
   assert.match(component, /개인정보 없는 대병면 여행 퀴즈/);
   assert.match(component, /다음 대병면 문제/);
+  assert.match(component, /합천 연결패스 익명 혜택권/);
+  assert.match(component, /issueTourismQuizCoupon/);
+  assert.match(component, /coupon\.qrUrl/);
+  assert.match(component, /1회 사용/);
   assert.match(component, /target="_blank"/);
   assert.doesNotMatch(component, /password|주민등록|전화번호.*입력/);
 });

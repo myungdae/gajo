@@ -911,6 +911,37 @@ export async function fetchTourismResidentCard(regionId: string) {
   );
   return data;
 }
+export interface TourismQuizCoupon {
+  couponCode: string;
+  regionId: string;
+  status: 'ISSUED' | 'REDEEMED' | 'EXPIRED';
+  issuedAt: string;
+  expiresAt: string;
+  redeemedAt?: string;
+  qrUrl: string;
+}
+export async function issueTourismQuizCoupon(payload: {
+  regionId: string;
+  anonymousTripId: string;
+  answers: Array<{ quizId: string; choice: string }>;
+}) {
+  const { data } = await api.post<TourismQuizCoupon>('/partners/quiz-coupons', payload);
+  return data;
+}
+export async function fetchTourismQuizCoupon(code: string) {
+  const { data } = await api.get<TourismQuizCoupon>(
+    `/partners/quiz-coupons/${encodeURIComponent(code)}`,
+  );
+  return data;
+}
+export async function redeemTourismQuizCoupon(slug: string, code: string, key: string) {
+  const { data } = await api.patch<TourismQuizCoupon>(
+    `/partners/${encodeURIComponent(slug)}/quiz-coupons/${encodeURIComponent(code)}`,
+    {},
+    { headers: { 'x-partner-key': key } },
+  );
+  return data;
+}
 export async function fetchPublicPartner(slug: string) {
   const { data } = await api.get<PublicPartner>(
     `/partners/public/${encodeURIComponent(slug)}`,
