@@ -3,8 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { PublicRegionalNetworkController } from './public-regional-network.controller';
 import { RegionalReportService } from './regional-report.service';
-import { AdminTokenGuard } from '../regional-data/admin-token.guard';
-import { HapcheonReportScopeGuard } from './hapcheon-report-scope.guard';
+import { CopilotAuthGuard } from '../copilot/copilot-auth';
 import { TourismNetworkAggregationService } from './tourism-network-aggregation.service';
 
 describe('Public Hapcheon regional network', () => {
@@ -33,10 +32,13 @@ describe('Public Hapcheon regional network', () => {
         },
       ],
     })
-      .overrideGuard(AdminTokenGuard)
-      .useValue({ canActivate: () => true })
-      .overrideGuard(HapcheonReportScopeGuard)
-      .useValue({ canActivate: () => true })
+      .overrideGuard(CopilotAuthGuard)
+      .useValue({ canActivate: (context: any) => {
+        context.switchToHttp().getRequest().copilotUser = {
+          sub: 'report-viewer', username: 'viewer', role: 'VIEWER', regions: ['hapcheon'],
+        };
+        return true;
+      } })
       .compile();
     app = module.createNestApplication();
     await app.init();

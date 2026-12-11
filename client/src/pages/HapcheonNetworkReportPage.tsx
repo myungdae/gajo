@@ -328,7 +328,7 @@ const demoData: Ecosystem = {
         api.get("/public/regional-network/hapcheon", { headers: hapcheonReportHeaders() }),
         api.get("/public/regional-network/hapcheon/live", { headers: hapcheonReportHeaders() }),
         api.get("/public/regional-network/hapcheon/change", { headers: hapcheonReportHeaders() }),
-        api.get("/admin/partners/quiz-coupon-impact?regionId=hapcheon", { headers: hapcheonReportHeaders() }),
+        api.get("/report/partners/quiz-coupon-impact?regionId=hapcheon", { headers: hapcheonReportHeaders() }),
       ]);
 
       const ecosystem = ecosystemResponse.data;

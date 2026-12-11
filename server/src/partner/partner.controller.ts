@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  ForbiddenException,
   Get,
   Headers,
   Param,
@@ -13,6 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AdminTokenGuard } from '../regional-data/admin-token.guard';
+import { assertCopilotAccess, CopilotAuthGuard } from '../copilot/copilot-auth';
 import { PartnerService } from './partner.service';
 import type { Response } from 'express';
 import {
@@ -147,12 +147,6 @@ export class PartnerAdminController {
   @Get() list(@Query('regionId') r: string) {
     return this.service.adminList(r);
   }
-  @Get('quiz-coupon-impact')
-  quizCouponImpact(@Query('regionId') regionId: string, @Req() request: any) {
-    if (!request.adminPrincipal?.allowedRegionIds?.includes(regionId))
-      throw new ForbiddenException('Regional report scope denied');
-    return this.service.quizCouponImpact(regionId);
-  }
   @Patch(':id/status') status(@Param('id') id: string, @Body() b: any) {
     return this.service.adminPartner(id, b.status);
   }
@@ -169,5 +163,16 @@ export class PartnerAdminController {
     @Param('id') id: string,
   ) {
     return this.service.adminRevokeManagementKey(id);
+  }
+}
+
+@Controller('api/report/partners')
+@UseGuards(CopilotAuthGuard)
+export class PartnerReportController {
+  constructor(private service: PartnerService) {}
+  @Get('quiz-coupon-impact')
+  quizCouponImpact(@Query('regionId') regionId: string, @Req() request: any) {
+    assertCopilotAccess(request.copilotUser, regionId);
+    return this.service.quizCouponImpact(regionId);
   }
 }

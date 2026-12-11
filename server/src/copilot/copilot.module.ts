@@ -29,6 +29,6 @@ import { CopilotLocationReviewController } from '../regional-data/location-revie
   ],
   providers: [CopilotService, CopilotAuthService, CopilotAuthGuard],
   controllers: [CopilotController, CopilotLocationReviewController],
-  exports: [CopilotService],
+  exports: [CopilotService, CopilotAuthService, CopilotAuthGuard],
 })
 export class CopilotModule {}

@@ -17,6 +17,7 @@ import {
 import {
   PartnerAdminController,
   PartnerController,
+  PartnerReportController,
 } from './partner.controller';
 import { PartnerService } from './partner.service';
 import {
@@ -36,7 +37,7 @@ import {
       { name: TourismQuizCoupon.name, schema: TourismQuizCouponSchema },
     ]),
   ],
-  controllers: [PartnerController, PartnerAdminController],
+  controllers: [PartnerController, PartnerAdminController, PartnerReportController],
   providers: [
     PartnerService,
     PublicClientIdentityService,

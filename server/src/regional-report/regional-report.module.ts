@@ -29,8 +29,6 @@ import {
 import { TourismNetworkAggregationService } from './tourism-network-aggregation.service';
 import { TourismNetworkRetentionService } from './tourism-network-retention.service';
 import { TourismNetworkJobService } from './tourism-network-job.service';
-import { AdminTokenGuard } from '../regional-data/admin-token.guard';
-import { HapcheonReportScopeGuard } from './hapcheon-report-scope.guard';
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -54,8 +52,6 @@ import { HapcheonReportScopeGuard } from './hapcheon-report-scope.guard';
   ],
   controllers: [RegionalReportController, PublicRegionalNetworkController],
   providers: [
-    AdminTokenGuard,
-    HapcheonReportScopeGuard,
     RegionalReportGuard,
     RegionalReportRateLimitGuard,
     RegionalReportService,

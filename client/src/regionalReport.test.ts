@@ -145,7 +145,7 @@ test("Hapcheon network is public read-only, evidence-bounded, and linked for its
 test("Hapcheon pilot reports quiz, coupon issuance, coupon use and privacy-safe partner connections", () => {
   for (const label of ["퀴즈 참여", "쿠폰 발급", "쿠폰 사용", "사용 전환율"])
     assert.match(executivePage + mayorPage, new RegExp(label));
-  assert.match(executivePage, /admin\/partners\/quiz-coupon-impact/);
+  assert.match(executivePage, /report\/partners\/quiz-coupon-impact/);
   assert.match(mayorPage, /대병면 여행 퀴즈/);
   assert.match(mayorPage, /익명 쿠폰 발급/);
   assert.match(mayorPage, /합천 참여업체 사용/);
@@ -154,7 +154,8 @@ test("Hapcheon pilot reports quiz, coupon issuance, coupon use and privacy-safe 
 test("Hapcheon policy reports require a scoped account and offer self-service password change", () => {
   assert.match(app, /HapcheonReportAccess/);
   assert.match(reportAccess, /copilot\/auth\/login/);
-  assert.match(reportAccess, /\/admin\/regions/);
-  assert.match(reportAccess, /region\.id === "hapcheon"/);
-  assert.match(executivePage, /내 비밀번호 변경/);
+  assert.match(reportAccess, /public\/regional-network\/hapcheon\/change/);
+  assert.match(reportAccess, /regions\?\.includes\("hapcheon"\)/);
+  assert.match(reportAccess, /copilot\/auth\/change-password/);
+  assert.doesNotMatch(reportAccess, /\/hapcheon\/admin/);
 });

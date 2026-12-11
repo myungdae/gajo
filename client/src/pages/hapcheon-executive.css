@@ -20,6 +20,16 @@
 .report-access label { margin-top: 14px; font-weight: 800; }
 .report-access input { min-height: 44px; margin-top: 6px; padding: 10px; }
 .report-access button { width: 100%; min-height: 46px; margin: 18px 0; background: #0d5547; color: white; border: 0; font-weight: 900; }
+.report-account-bar { position: relative; z-index: 20; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 18px; background: #153d37; color: white; font-family: Pretendard, "Noto Sans KR", sans-serif; }
+.report-account-bar > span { margin-right: auto; font-weight: 800; }
+.report-account-bar a, .report-account-bar summary, .report-account-bar > button { color: white; font-weight: 800; cursor: pointer; }
+.report-account-bar a { text-decoration: none; }
+.report-account-bar > button { width: auto; min-height: 34px; margin: 0; padding: 6px 10px; border: 1px solid #ffffff88; background: transparent; }
+.report-account-bar details { position: relative; }
+.report-account-bar details form { position: absolute; right: 0; width: 320px; padding: 18px; background: white; color: #152d2a; border: 1px solid #b9c8c2; box-shadow: 0 12px 30px #0003; }
+.report-account-bar details label, .report-account-bar details input { display: block; width: 100%; box-sizing: border-box; }
+.report-account-bar details input { min-height: 40px; margin: 4px 0 10px; }
+.report-account-bar details button { width: 100%; min-height: 40px; background: #0d5547; color: white; border: 0; }
 
 /* Demo status */
 .executive-demo-badge {
@@ -341,6 +351,8 @@
 
 /* Mobile remains usable, but this page is primarily a briefing view. */
 @media (max-width: 900px) {
+  .report-account-bar { flex-wrap: wrap; }
+  .report-account-bar > span { flex-basis: 100%; }
   .executive-view {
     padding: 14px;
   }

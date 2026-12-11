@@ -72,7 +72,7 @@ export default function HapcheonExecutivePage() {
         setError("");
         const [response, quizResponse] = await Promise.all([
           api.get("/public/regional-network/hapcheon/change", { headers: hapcheonReportHeaders() }),
-          api.get("/admin/partners/quiz-coupon-impact?regionId=hapcheon", { headers: hapcheonReportHeaders() }),
+          api.get("/report/partners/quiz-coupon-impact?regionId=hapcheon", { headers: hapcheonReportHeaders() }),
         ]);
         setChange(response.data || undefined);
         setQuizImpact(quizResponse.data || undefined);
@@ -151,7 +151,6 @@ const executiveHighlights =
   return (
     <main className="executive-view">
       <PublicBrand />
-      <nav className="executive-account-nav"><a href="/hapcheon/network-report">상세 네트워크</a><a href="/hapcheon/admin?regionId=hapcheon">내 비밀번호 변경</a></nav>
 
 {demoMode && (
   <div className="executive-demo-badge">
