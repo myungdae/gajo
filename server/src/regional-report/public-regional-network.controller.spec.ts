@@ -3,6 +3,9 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { PublicRegionalNetworkController } from './public-regional-network.controller';
 import { RegionalReportService } from './regional-report.service';
+import { AdminTokenGuard } from '../regional-data/admin-token.guard';
+import { HapcheonReportScopeGuard } from './hapcheon-report-scope.guard';
+import { TourismNetworkAggregationService } from './tourism-network-aggregation.service';
 
 describe('Public Hapcheon regional network', () => {
   let app: INestApplication;
@@ -21,12 +24,24 @@ describe('Public Hapcheon regional network', () => {
             }),
           },
         },
+        {
+          provide: TourismNetworkAggregationService,
+          useValue: {
+            latestPublicRolling: () => ({ released: { nodes: [], edges: [] } }),
+            latestPublicChange: () => ({ status: 'INSUFFICIENT_HISTORY' }),
+          },
+        },
       ],
-    }).compile();
+    })
+      .overrideGuard(AdminTokenGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(HapcheonReportScopeGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     app = module.createNestApplication();
     await app.init();
   });
-  it('allows an anonymous read of only the Hapcheon network', async () => {
+  it('serves only the guarded Hapcheon network route', async () => {
     await request(app.getHttpServer())
       .get('/api/public/regional-network/hapcheon')
       .expect(200)

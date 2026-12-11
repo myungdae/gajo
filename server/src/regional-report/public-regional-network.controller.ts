@@ -1,8 +1,11 @@
-import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, UseGuards } from '@nestjs/common';
 import { RegionalReportService } from './regional-report.service';
 import { TourismNetworkAggregationService } from './tourism-network-aggregation.service';
+import { AdminTokenGuard } from '../regional-data/admin-token.guard';
+import { HapcheonReportScopeGuard } from './hapcheon-report-scope.guard';
 
 @Controller('api/public/regional-network')
+@UseGuards(AdminTokenGuard, HapcheonReportScopeGuard)
 export class PublicRegionalNetworkController {
   constructor(
     private readonly service: RegionalReportService,

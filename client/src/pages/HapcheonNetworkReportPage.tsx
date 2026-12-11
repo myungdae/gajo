@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { api } from "../api/client";
 import PublicBrand from "../components/PublicBrand";
+import { hapcheonReportHeaders } from "../components/HapcheonReportAccess";
 import "./hapcheon-network-report.css";
 
 import ContextResourceNetwork from "../components/ContextResourceNetwork";
@@ -324,10 +325,10 @@ const demoData: Ecosystem = {
 
     try {
       const [ecosystemResponse, liveResponse, changeResponse, quizResponse] = await Promise.all([
-        api.get("/public/regional-network/hapcheon"),
-        api.get("/public/regional-network/hapcheon/live"),
-        api.get("/public/regional-network/hapcheon/change"),
-        api.get("/partners/quiz-coupons/impact/hapcheon"),
+        api.get("/public/regional-network/hapcheon", { headers: hapcheonReportHeaders() }),
+        api.get("/public/regional-network/hapcheon/live", { headers: hapcheonReportHeaders() }),
+        api.get("/public/regional-network/hapcheon/change", { headers: hapcheonReportHeaders() }),
+        api.get("/admin/partners/quiz-coupon-impact?regionId=hapcheon", { headers: hapcheonReportHeaders() }),
       ]);
 
       const ecosystem = ecosystemResponse.data;

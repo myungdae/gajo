@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import PublicBrand from "../components/PublicBrand";
+import { hapcheonReportHeaders } from "../components/HapcheonReportAccess";
 import "./hapcheon-executive.css";
 
 type NetworkChangeItem = {
@@ -70,8 +71,8 @@ export default function HapcheonExecutivePage() {
       try {
         setError("");
         const [response, quizResponse] = await Promise.all([
-          api.get("/public/regional-network/hapcheon/change"),
-          api.get("/partners/quiz-coupons/impact/hapcheon"),
+          api.get("/public/regional-network/hapcheon/change", { headers: hapcheonReportHeaders() }),
+          api.get("/admin/partners/quiz-coupon-impact?regionId=hapcheon", { headers: hapcheonReportHeaders() }),
         ]);
         setChange(response.data || undefined);
         setQuizImpact(quizResponse.data || undefined);
@@ -150,6 +151,7 @@ const executiveHighlights =
   return (
     <main className="executive-view">
       <PublicBrand />
+      <nav className="executive-account-nav"><a href="/hapcheon/network-report">상세 네트워크</a><a href="/hapcheon/admin?regionId=hapcheon">내 비밀번호 변경</a></nav>
 
 {demoMode && (
   <div className="executive-demo-badge">

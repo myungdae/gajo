@@ -12,6 +12,14 @@
   color: var(--ink);
   font-family: Pretendard, "Noto Sans KR", sans-serif;
 }
+.executive-account-nav { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 12px; }
+.executive-account-nav a { padding: 9px 12px; border: 1px solid #b9c8c2; color: var(--green); text-decoration: none; font-weight: 800; }
+.report-access { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: #f5f1e8; color: #152d2a; }
+.report-access section { width: min(440px, 100%); padding: 30px; box-sizing: border-box; background: white; border: 1px solid #d8d0c0; }
+.report-access label, .report-access input { display: block; width: 100%; box-sizing: border-box; }
+.report-access label { margin-top: 14px; font-weight: 800; }
+.report-access input { min-height: 44px; margin-top: 6px; padding: 10px; }
+.report-access button { width: 100%; min-height: 46px; margin: 18px 0; background: #0d5547; color: white; border: 0; font-weight: 900; }
 
 /* Demo status */
 .executive-demo-badge {

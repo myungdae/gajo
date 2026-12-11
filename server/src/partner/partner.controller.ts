@@ -1,12 +1,14 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Headers,
   Param,
   Patch,
   Post,
   Query,
+  Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
@@ -58,10 +60,6 @@ export class PartnerController {
   @Post('quiz-coupons') @PublicWriteLimit('BENEFIT_REDEMPTION')
   issueQuizCoupon(@Body() body: any) {
     return this.service.issueQuizCoupon(body);
-  }
-  @Get('quiz-coupons/impact/:regionId')
-  quizCouponImpact(@Param('regionId') regionId: string) {
-    return this.service.quizCouponImpact(regionId);
   }
   @Get('quiz-coupons/:code')
   quizCoupon(@Param('code') code: string) {
@@ -148,6 +146,12 @@ export class PartnerAdminController {
   constructor(private service: PartnerService) {}
   @Get() list(@Query('regionId') r: string) {
     return this.service.adminList(r);
+  }
+  @Get('quiz-coupon-impact')
+  quizCouponImpact(@Query('regionId') regionId: string, @Req() request: any) {
+    if (!request.adminPrincipal?.allowedRegionIds?.includes(regionId))
+      throw new ForbiddenException('Regional report scope denied');
+    return this.service.quizCouponImpact(regionId);
   }
   @Patch(':id/status') status(@Param('id') id: string, @Body() b: any) {
     return this.service.adminPartner(id, b.status);
