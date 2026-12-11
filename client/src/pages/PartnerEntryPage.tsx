@@ -5,6 +5,7 @@ import { fetchFacility, fetchPublicPartner, recordPartnerEntry, type PublicPartn
 import { ensureTripSession, saveTripSession } from "../tripSession";
 import { applyPartnerEntryToTrip, partnerEntryAnchor } from "../partnerEntry";
 import { getRegionConfig } from "../regionConfig";
+import TourismResidentCardBridge from "../components/TourismResidentCardBridge";
 export default function PartnerEntryPage() {
   const { partnerSlug = "" } = useParams(),
     navigate = useNavigate(),
@@ -87,6 +88,7 @@ export default function PartnerEntryPage() {
         <h1>{partner.displayName}에서 {getRegionConfig(partner.regionId).regionName} 여행을 시작하셨군요</h1>
         <p>지금 갈 곳, 먹을 곳, 비 오는 날 코스를 AI가 함께 찾아드립니다.</p>
         <p className="partner-entry-note">QR 방문확인이 아닌 여행 시작용 파트너 QR입니다.</p>
+        <TourismResidentCardBridge regionId={partner.regionId} />
         <button type="button" className="btn btn-primary" onClick={start}>{getRegionConfig(partner.regionId).regionName} AI 여행 시작하기</button>
       </> : <><h1>파트너 QR을 확인하고 있어요</h1><p>승인된 참여업체와 현재 여행을 안전하게 연결하는 중입니다.</p></>}
     </main>

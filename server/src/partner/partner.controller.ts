@@ -41,6 +41,15 @@ export class PartnerController {
   ) {
     return this.service.visit(slug, body);
   }
+  @Post('public/:slug/connections/:targetSlug')
+  @PublicWriteLimit('RECOMMENDATION_TELEMETRY')
+  connection(
+    @Param('slug') slug: string,
+    @Param('targetSlug') targetSlug: string,
+    @Body() body: any,
+  ) {
+    return this.service.selectConnection(slug, targetSlug, body);
+  }
   @Post('benefits/:id/redemptions')
   @PublicWriteLimit('BENEFIT_REDEMPTION')
   redeem(@Param('id') id: string, @Body() body: any) {

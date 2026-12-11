@@ -19,6 +19,7 @@ import { useRegionalLanguage } from "../RegionalLanguageContext";
 import { getRegionalHomeEnglish } from "../regionConfig";
 import { HOME_COPY, localizedSpotlight } from "../regionalHomeI18n";
 import { regionalHomeGuidancePlace, selectedRegionalHomePlace } from "../regionalHomeGuidanceContext";
+import TourismResidentCardBridge from "../components/TourismResidentCardBridge";
 
 export default function HomePage() {
   const navigate = useNavigate(), location = useLocation(), region = useRegion(), { language, withLanguage } = useRegionalLanguage(), english = getRegionalHomeEnglish(region), copy = HOME_COPY[language], [managed, setManaged] = useState<any>();
@@ -178,6 +179,11 @@ const openTextEntry =
         </button>
       )}
     </section>
+
+    {region.id === "hapcheon" && (
+      <TourismResidentCardBridge regionId={region.id} localBenefits />
+    )}
+
       <button
         type="button"
         className="home-safety-action"

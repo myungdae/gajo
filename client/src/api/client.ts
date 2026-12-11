@@ -888,6 +888,29 @@ export interface PublicPartner {
   qrStatus: string;
   verificationStatus: string;
 }
+export interface TourismResidentCardBridge {
+  regionId: string;
+  regionName: string;
+  providerName: string;
+  officialUrl: string;
+  officialBenefitLabel: string;
+  localBenefitLabel: string;
+  privacyNotice: string;
+  quizzes: Array<{
+    quizId: string;
+    question: string;
+    choices: string[];
+    correctChoice: string;
+    successMessage: string;
+    sourceLabel: string;
+  }>;
+}
+export async function fetchTourismResidentCard(regionId: string) {
+  const { data } = await api.get<TourismResidentCardBridge>(
+    `/regions/${encodeURIComponent(regionId)}/tourism-resident-card`,
+  );
+  return data;
+}
 export async function fetchPublicPartner(slug: string) {
   const { data } = await api.get<PublicPartner>(
     `/partners/public/${encodeURIComponent(slug)}`,
@@ -910,6 +933,17 @@ export async function confirmQrVisit(
 ) {
   const { data } = await api.post(
     `/partners/public/${encodeURIComponent(slug)}/visits`,
+    payload,
+  );
+  return data;
+}
+export async function selectPartnerConnection(
+  sourceSlug: string,
+  targetSlug: string,
+  payload: { anonymousTripId: string; regionId: string },
+) {
+  const { data } = await api.post(
+    `/partners/public/${encodeURIComponent(sourceSlug)}/connections/${encodeURIComponent(targetSlug)}`,
     payload,
   );
   return data;

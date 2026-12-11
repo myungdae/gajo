@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   confirmQrVisit,
   fetchPublicPartner,
   requestBenefitUse,
+  selectPartnerConnection,
 } from "../api/client";
 import { ensureTripSession } from "../tripSession";
+import TourismResidentCardBridge from "../components/TourismResidentCardBridge";
 export default function PartnerVisitPage() {
   const { partnerSlug = "" } = useParams(),
+    navigate = useNavigate(),
     [result, setResult] = useState<any>(),
     [error, setError] = useState(""),
     [requested, setRequested] = useState<Record<string, string>>({});
@@ -45,6 +48,17 @@ export default function PartnerVisitPage() {
       }));
     }
   };
+  const continueTo = async (targetSlug: string) => {
+    const trip = ensureTripSession(result.partner.regionId);
+    try {
+      await selectPartnerConnection(partnerSlug, targetSlug, {
+        anonymousTripId: trip.anonymousTripId,
+        regionId: result.partner.regionId,
+      });
+    } finally {
+      navigate(`/go/${encodeURIComponent(targetSlug)}`);
+    }
+  };
   return (
     <main className="partner-flow">
       <small>현장 QR 방문확인</small>
@@ -53,7 +67,11 @@ export default function PartnerVisitPage() {
       {result && (
         <>
           <p className="notice">{result.notice}</p>
-          <h2>현재 제공 중인 혜택·특별 이벤트</h2>
+          <TourismResidentCardBridge
+            regionId={result.partner.regionId}
+            localBenefits
+          />
+          <h2>참여업체 지역 추가혜택</h2>
           {result.benefits.length ? (
             result.benefits.map((b: any) => (
               <article className="benefit-card" key={b.benefitId}>
@@ -85,6 +103,29 @@ export default function PartnerVisitPage() {
               현재 공개된 혜택은 없습니다. 혜택 없이도 이 업소는 AI 관광
               파트너로 참여할 수 있습니다.
             </p>
+          )}
+          {result.nextPartners?.length > 0 && (
+            <section className="partner-next-stops" aria-labelledby="partner-next-title">
+              <h2 id="partner-next-title">다음 합천 참여업체</h2>
+              <p>지금 방문한 곳과 다른 업종을 먼저 보여드려 지역 안에서 여행을 이어갑니다.</p>
+              <div className="partner-next-grid">
+                {result.nextPartners.map((next: any) => (
+                  <article key={next.partnerId}>
+                    <small>{next.category || '참여업체'}</small>
+                    <h3>{next.displayName}</h3>
+                    {next.address && <p>{next.address}</p>}
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => continueTo(next.partnerSlug)}
+                    >
+                      이곳으로 여행 이어가기
+                    </button>
+                  </article>
+                ))}
+              </div>
+              <p className="resident-card-privacy">선택과 방문 연결은 익명 여행 단위로만 집계됩니다.</p>
+            </section>
           )}
         </>
       )}

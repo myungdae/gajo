@@ -25,6 +25,7 @@ describe('Partner HTTP API boundaries', () => {
     publicEntry: jest.fn(),
     recordEntry: jest.fn(),
     visit: jest.fn(),
+    selectConnection: jest.fn(),
     requestRedemption: jest.fn(),
     createBenefit: jest.fn(),
     confirm: jest.fn(),
@@ -89,6 +90,18 @@ describe('Partner HTTP API boundaries', () => {
       'one',
       expect.objectContaining({ regionId: 'hapcheon' }),
     );
+  });
+  it('records a public next-partner selection without receiving personal data', async () => {
+    service.selectConnection.mockResolvedValue({ accepted: true });
+    const body = {
+      regionId: 'hapcheon',
+      anonymousTripId: '11111111-1111-4111-8111-111111111111',
+    };
+    await request(app.getHttpServer())
+      .post('/api/partners/public/one/connections/cafe')
+      .send(body)
+      .expect(201);
+    expect(service.selectConnection).toHaveBeenCalledWith('one', 'cafe', body);
   });
   it('requires the partner key at the service boundary for owner operations', async () => {
     service.metrics.mockRejectedValueOnce(new ForbiddenException('forbidden'));

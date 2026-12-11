@@ -131,6 +131,45 @@ describe('tourism network aggregation', () => {
       releaseNetwork(events, activities, [partner('a'), partner('b')], 1),
     ).toMatchObject({ status: 'PREPARING', edges: [], nodes: [] });
   });
+  it('separates selected movement from a later confirmed cross-partner QR visit', () => {
+    const activities = Array.from({ length: 5 }, (_, index) => [
+      {
+        eventType: 'PARTNER_CONNECTION_SELECTED',
+        anonymousTripId: flow(index),
+        partnerId: 'a',
+        metadata: { targetPartnerId: 'b' },
+        createdAt: '2026-08-01T00:00:00Z',
+      },
+      {
+        eventType: 'QR_VISIT_CONFIRMED',
+        anonymousTripId: flow(index),
+        partnerId: 'b',
+        createdAt: '2026-08-01T00:10:00Z',
+      },
+    ]).flat();
+    const released = releaseNetwork(
+      [],
+      activities,
+      [partner('a', 'ACCOMMODATION'), partner('b', 'CAFE')],
+      5,
+    );
+    expect(released.edges).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          sourcePartnerId: 'a',
+          targetPartnerId: 'b',
+          stage: 'MOVEMENT_INTENT',
+          total: 5,
+        }),
+        expect.objectContaining({
+          sourcePartnerId: 'a',
+          targetPartnerId: 'b',
+          stage: 'QR_VISIT_CONFIRMED',
+          total: 5,
+        }),
+      ]),
+    );
+  });
 
   it('releases a QR-independent regional entity flow after five distinct anonymous trips', () => {
     const entities = [

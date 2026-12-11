@@ -327,7 +327,57 @@ export class PartnerService implements OnModuleInit {
       notice:
         '현장 QR 스캔으로 방문을 확인했습니다. GPS로 검증된 방문을 의미하지 않습니다.',
       benefits: await this.activeBenefits(p.partnerId, p.regionId),
+      nextPartners: await this.nextPartners(p),
     };
+  }
+  private async nextPartners(current: any) {
+    const rows: any[] = await this.partners
+      .find({
+        regionId: current.regionId,
+        partnerId: { $ne: current.partnerId },
+        status: 'OPERATING',
+        qrStatus: 'ACTIVE',
+        verificationStatus: 'VERIFIED',
+      })
+      .lean();
+    return rows
+      .filter(isPublicPartner)
+      .sort((a, b) => {
+        const categoryOrder =
+          Number(a.category === current.category) -
+          Number(b.category === current.category);
+        return (
+          categoryOrder ||
+          String(a.displayName || '').localeCompare(
+            String(b.displayName || ''),
+            'ko',
+          )
+        );
+      })
+      .slice(0, 3)
+      .map(publicPartner);
+  }
+  async selectConnection(sourceSlug: string, targetSlug: string, input: any) {
+    const source = await this.operating(sourceSlug),
+      target = await this.operating(targetSlug);
+    this.validIdentity(input?.anonymousTripId, input?.regionId);
+    if (
+      input.regionId !== source.regionId ||
+      target.regionId !== source.regionId ||
+      target.partnerId === source.partnerId
+    )
+      throw new BadRequestException('invalid regional partner connection');
+    await this.event(
+      'PARTNER_CONNECTION_SELECTED',
+      source,
+      input.anonymousTripId,
+      {
+        targetPartnerId: target.partnerId,
+        targetEntityId: target.canonicalEntityId,
+      },
+      `connection:${source.partnerId}:${target.partnerId}:${input.anonymousTripId}`,
+    );
+    return { accepted: true, target: publicPartner(target) };
   }
   async activeBenefits(partnerId: string, regionId: string) {
     const now = new Date(),

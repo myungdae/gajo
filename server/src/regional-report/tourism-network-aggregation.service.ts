@@ -166,6 +166,7 @@ const PILOT_STAGES: Record<string, Stage> = {
 };
 const PARTNER_STAGES: Record<string, Stage> = {
   PARTNER_RECOMMENDATION_SHOWN: 'INTEREST',
+  PARTNER_CONNECTION_SELECTED: 'MOVEMENT_INTENT',
   QR_VISIT_CONFIRMED: 'QR_VISIT_CONFIRMED',
   BENEFIT_USE_CONFIRMED: 'BENEFIT_USE_CONFIRMED',
 };
@@ -378,6 +379,49 @@ export function releaseNetwork(
     })),
   ].filter((x) => validFlowId(x.identity) && x.stage);
   const edgeKeys = new Set<string>();
+
+  // Explicit cross-partner selections are movement intent. A later QR scan at
+  // the selected target upgrades that same anonymous flow to confirmed visit.
+  const selections = activities
+    .filter(
+      (row) =>
+        row.eventType === 'PARTNER_CONNECTION_SELECTED' &&
+        validFlowId(row.anonymousTripId) &&
+        typeof row.partnerId === 'string' &&
+        partnerById.has(row.partnerId) &&
+        typeof row.metadata?.targetPartnerId === 'string' &&
+        partnerById.has(row.metadata.targetPartnerId as string) &&
+        row.partnerId !== row.metadata.targetPartnerId,
+    )
+    .sort(
+      (a, b) => +new Date(a.createdAt || 0) - +new Date(b.createdAt || 0),
+    );
+  for (const selection of selections) {
+    const target = selection.metadata!.targetPartnerId as string;
+    edgeKeys.add(
+      `${selection.anonymousTripId}|${selection.partnerId}|${target}|MOVEMENT_INTENT`,
+    );
+  }
+  for (const visit of activities.filter(
+    (row) =>
+      row.eventType === 'QR_VISIT_CONFIRMED' &&
+      validFlowId(row.anonymousTripId) &&
+      typeof row.partnerId === 'string',
+  )) {
+    const visitAt = +new Date(visit.createdAt || 0),
+      source = selections
+        .filter(
+          (selection) =>
+            selection.anonymousTripId === visit.anonymousTripId &&
+            selection.metadata?.targetPartnerId === visit.partnerId &&
+            +new Date(selection.createdAt || 0) <= visitAt,
+        )
+        .at(-1);
+    if (source)
+      edgeKeys.add(
+        `${visit.anonymousTripId}|${source.partnerId}|${visit.partnerId}|QR_VISIT_CONFIRMED`,
+      );
+  }
 
   // QR-independent place-to-place flow.
   // Only qualified place actions with a verified network entity participate.

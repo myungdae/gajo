@@ -31,7 +31,7 @@ function models() {
   const partners: any = {
     findOne: jest.fn(),
     findOneAndUpdate: jest.fn(),
-    find: jest.fn(),
+    find: jest.fn().mockReturnValue(query([])),
     updateOne: jest.fn(),
     create: jest.fn(),
   };
@@ -221,6 +221,62 @@ describe('QR visit evidence and idempotency', () => {
       regionId: 'hapcheon',
     });
     expect(m.activities.create).not.toHaveBeenCalled();
+  });
+  it('offers other approved regional partners with a different category first', async () => {
+    const m = models();
+    m.partners.findOne.mockReturnValue(
+      query({ ...operating, displayName: '현재 숙소', category: 'ACCOMMODATION' }),
+    );
+    m.partners.find.mockReturnValue(
+      query([
+        { ...operating, partnerId: 'p2', partnerSlug: 'cafe', displayName: '호수 카페', category: 'CAFE' },
+        { ...operating, partnerId: 'p3', partnerSlug: 'stay', displayName: '다른 숙소', category: 'ACCOMMODATION' },
+      ]),
+    );
+    m.activities.findOne.mockResolvedValue({ activityId: 'existing' });
+    m.benefits.find.mockReturnValue(query([]));
+    const result: any = await m.service.visit('one', {
+      anonymousTripId: trip,
+      regionId: 'hapcheon',
+    });
+    expect(result.nextPartners.map((item: any) => item.partnerId)).toEqual([
+      'p2',
+      'p3',
+    ]);
+    expect(JSON.stringify(result.nextPartners)).not.toMatch(
+      /managementKey|reviewOnly/,
+    );
+  });
+  it('records an idempotent anonymous cross-partner selection within one region', async () => {
+    const m = models();
+    m.partners.findOne
+      .mockReturnValueOnce(query({ ...operating, displayName: '숙소' }))
+      .mockReturnValueOnce(
+        query({
+          ...operating,
+          partnerId: 'p2',
+          partnerSlug: 'cafe',
+          canonicalEntityId: 'entity:2',
+          displayName: '카페',
+          category: 'CAFE',
+        }),
+      );
+    m.activities.create.mockResolvedValue({});
+    await expect(
+      m.service.selectConnection('one', 'cafe', {
+        anonymousTripId: trip,
+        regionId: 'hapcheon',
+      }),
+    ).resolves.toMatchObject({ accepted: true, target: { partnerId: 'p2' } });
+    expect(m.activities.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'PARTNER_CONNECTION_SELECTED',
+        partnerId: 'p1',
+        anonymousTripId: trip,
+        metadata: { targetPartnerId: 'p2', targetEntityId: 'entity:2' },
+        dedupeKey: `connection:p1:p2:${trip}`,
+      }),
+    );
   });
   it('deduplicates repeated entry analytics with a stable event key', async () => {
     const m = models();
