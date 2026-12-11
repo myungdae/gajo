@@ -168,6 +168,19 @@
   font-style: normal;
 }
 
+.executive-pilot-impact { border-top: 5px solid var(--green); }
+.executive-pilot-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.executive-pilot-kpis article { padding: 20px; background: #eef6f2; border: 1px solid #c8ddd4; }
+.executive-pilot-kpis small, .executive-pilot-kpis span { display: block; color: #52675f; font-weight: 800; }
+.executive-pilot-kpis strong { display: block; margin: 8px 0; color: var(--green); font-size: 38px; }
+.executive-pilot-flow { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 16px; padding: 18px; background: var(--ink); color: white; }
+.executive-pilot-flow i { color: #e4bd70; font-style: normal; font-size: 24px; }
+.executive-coupon-connections { margin-top: 14px; padding: 12px 18px; border: 1px solid #d8d0c0; }
+.executive-coupon-connections p { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin: 8px 0; }
+.executive-coupon-connections p i { color: var(--gold); font-style: normal; text-align: center; }
+.executive-coupon-connections p strong { text-align: right; }
+.executive-privacy-note { display: block; margin-top: 12px; color: #68736e; }
+
 /* WHY IT MATTERS */
 .executive-meaning {
   display: grid;
@@ -338,10 +351,15 @@
   }
 
   .executive-kpis,
+  .executive-pilot-kpis,
   .executive-meaning,
   .executive-coa-grid {
     grid-template-columns: 1fr;
   }
+
+  .executive-pilot-flow { align-items: stretch; flex-direction: column; text-align: center; }
+  .executive-coupon-connections p { grid-template-columns: 1fr; text-align: center; }
+  .executive-coupon-connections p strong { text-align: center; }
 
   .executive-section {
     padding: 18px;

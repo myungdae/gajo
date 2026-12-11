@@ -36,6 +36,15 @@ type LiveNetworkSnapshot = {
   };
 };
 
+type QuizCouponImpact = {
+  quizParticipations: number;
+  couponsIssued: number;
+  couponsUsed: number;
+  useRate: number;
+  connections: Array<{ source: string; target: string; total: number }>;
+  privacyNotice: string;
+};
+
 type NetworkChangeItem = {
   kind: "NEWLY_RELEASED" | "STRENGTHENED" | "WEAKENED" | "NO_LONGER_PUBLIC";
   sourceNodeId: string;
@@ -309,14 +318,16 @@ const demoData: Ecosystem = {
   const [networkAnswer, setNetworkAnswer] = useState<string>();
   const [activeNetworkQuery, setActiveNetworkQuery] = useState<NetworkQuery>({});
   const [networkDemoStep, setNetworkDemoStep] = useState(0);
+  const [quizImpact, setQuizImpact] = useState<QuizCouponImpact>();
   const load = async () => {
     setError("");
 
     try {
-      const [ecosystemResponse, liveResponse, changeResponse] = await Promise.all([
+      const [ecosystemResponse, liveResponse, changeResponse, quizResponse] = await Promise.all([
         api.get("/public/regional-network/hapcheon"),
         api.get("/public/regional-network/hapcheon/live"),
         api.get("/public/regional-network/hapcheon/change"),
+        api.get("/partners/quiz-coupons/impact/hapcheon"),
       ]);
 
       const ecosystem = ecosystemResponse.data;
@@ -324,6 +335,7 @@ const demoData: Ecosystem = {
 
       setData(demoMode ? demoData : ecosystem);
       setLive(liveResponse.data || undefined);
+      setQuizImpact(quizResponse.data || undefined);
       setChange(
   demoMode
     ? demoChange
@@ -711,6 +723,24 @@ const demoData: Ecosystem = {
   return <main className="mayor-report">
     <header><div><PublicBrand compact linked={false}/><span>합천 정책 리포트 · 읽기 전용</span><h1>흩어진 관광자원을<br/><em>하나의 지역경제 흐름</em>으로</h1><p>관광객의 현재 상황을 중심으로 합천의 장소·서비스·행동을 연결합니다.</p></div><div className="mayor-kpi"><strong>{data.counts.total}</strong><span>실제 등록 자원</span><strong>{data.counts.verified}</strong><span>검증 완료 자원</span><strong>{data.edges.length}</strong><span>데이터 기반 관계</span></div></header>
     <section className="mayor-thesis"><strong>합천의 자원이 부족한 것이 아닙니다.</strong><span>지금까지 서로 연결되어 움직이지 않았을 뿐입니다.</span></section>
+    {quizImpact && (
+      <section className="quiz-impact-network">
+        <div className="quiz-impact-heading">
+          <div><small>CONNECTION PASS PILOT</small><h2>퀴즈 참여에서 지역상권 사용까지</h2></div>
+          <p>{quizImpact.privacyNotice}</p>
+        </div>
+        <div className="quiz-impact-kpis">
+          <div><strong>{quizImpact.quizParticipations}</strong><span>퀴즈 참여</span></div>
+          <div><strong>{quizImpact.couponsIssued}</strong><span>쿠폰 발급</span></div>
+          <div><strong>{quizImpact.couponsUsed}</strong><span>쿠폰 사용</span></div>
+          <div><strong>{quizImpact.useRate}%</strong><span>사용 전환율</span></div>
+        </div>
+        <div className="quiz-impact-line"><b>대병면 여행 퀴즈</b><i>━━▶</i><b>익명 쿠폰 발급</b><i>━━▶</i><b>합천 참여업체 사용</b></div>
+        {quizImpact.connections.map((edge) => (
+          <div className="quiz-impact-edge" key={edge.target}><span>{edge.source}</span><i>━━ 쿠폰 사용 {edge.total}건 ━━▶</i><strong>{edge.target}</strong></div>
+        ))}
+      </section>
+    )}
     {live?.released?.status === "AVAILABLE" && (
       <section className="live-network-summary">
         <div>

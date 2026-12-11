@@ -92,6 +92,8 @@ describe('anonymous Dae-byeong quiz coupon', () => {
     expect(result.couponCode).toMatch(/^HC-[0-9A-F]{8}$/);
     expect(result.status).toBe('ISSUED');
     expect(m.quizCoupons.create).toHaveBeenCalledTimes(1);
+    expect(m.activities.create).toHaveBeenCalledWith(expect.objectContaining({ eventType: 'TOURISM_QUIZ_COMPLETED', anonymousTripId: trip }));
+    expect(m.activities.create).toHaveBeenCalledWith(expect.objectContaining({ eventType: 'QUIZ_COUPON_ISSUED', anonymousTripId: trip }));
   });
   it('allows an operating partner to redeem a valid coupon once', async () => {
     const m = models();

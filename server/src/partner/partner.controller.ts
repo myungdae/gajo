@@ -59,6 +59,10 @@ export class PartnerController {
   issueQuizCoupon(@Body() body: any) {
     return this.service.issueQuizCoupon(body);
   }
+  @Get('quiz-coupons/impact/:regionId')
+  quizCouponImpact(@Param('regionId') regionId: string) {
+    return this.service.quizCouponImpact(regionId);
+  }
   @Get('quiz-coupons/:code')
   quizCoupon(@Param('code') code: string) {
     return this.service.quizCoupon(code);

@@ -51,18 +51,30 @@ type NetworkChangeSnapshot = {
   };
 };
 
+type QuizCouponImpact = {
+  quizParticipations: number;
+  couponsIssued: number;
+  couponsUsed: number;
+  useRate: number;
+  connections: Array<{ source: string; target: string; total: number }>;
+  privacyNotice: string;
+};
+
 export default function HapcheonExecutivePage() {
   const [change, setChange] = useState<NetworkChangeSnapshot>();
+  const [quizImpact, setQuizImpact] = useState<QuizCouponImpact>();
   const [error, setError] = useState("");
 
   useEffect(() => {
     const load = async () => {
       try {
         setError("");
-        const response = await api.get(
-          "/public/regional-network/hapcheon/change",
-        );
+        const [response, quizResponse] = await Promise.all([
+          api.get("/public/regional-network/hapcheon/change"),
+          api.get("/partners/quiz-coupons/impact/hapcheon"),
+        ]);
         setChange(response.data || undefined);
+        setQuizImpact(quizResponse.data || undefined);
     } catch {
   setError("");
   setChange({
@@ -170,6 +182,34 @@ const executiveHighlights =
 
       {summary && (
         <>
+          {quizImpact && (
+            <section className="executive-section executive-pilot-impact">
+              <div className="executive-section-heading">
+                <span>실증</span>
+                <div>
+                  <small>HAPCHEON CONNECTION PASS PILOT</small>
+                  <h2>퀴즈에서 지역상권 이용까지</h2>
+                </div>
+              </div>
+              <div className="executive-pilot-kpis">
+                <article><small>퀴즈 참여</small><strong>{quizImpact.quizParticipations}</strong><span>3문제 완료</span></article>
+                <article><small>쿠폰 발급</small><strong>{quizImpact.couponsIssued}</strong><span>익명 혜택권</span></article>
+                <article><small>쿠폰 사용</small><strong>{quizImpact.couponsUsed}</strong><span>참여업체 확인</span></article>
+                <article><small>사용 전환율</small><strong>{quizImpact.useRate}%</strong><span>발급 대비 사용</span></article>
+              </div>
+              <div className="executive-pilot-flow" aria-label="퀴즈와 쿠폰 사용 네트워크">
+                <strong>대병면 여행 퀴즈</strong><i>→</i><strong>익명 쿠폰 발급</strong><i>→</i><strong>합천 참여업체 사용</strong>
+              </div>
+              {quizImpact.connections.length > 0 && (
+                <div className="executive-coupon-connections">
+                  {quizImpact.connections.map((edge) => (
+                    <p key={edge.target}><span>{edge.source}</span><i>━━ 쿠폰 사용 {edge.total}건 ━━▶</i><strong>{edge.target}</strong></p>
+                  ))}
+                </div>
+              )}
+              <small className="executive-privacy-note">{quizImpact.privacyNotice}</small>
+            </section>
+          )}
           <section className="executive-section">
             <div className="executive-section-heading">
               <span>01</span>

@@ -24,6 +24,7 @@ const network = readFileSync(
   "utf8",
 );
 const mayorPage = readFileSync(new URL("./pages/HapcheonNetworkReportPage.tsx", import.meta.url), "utf8");
+const executivePage = readFileSync(new URL("./pages/HapcheonExecutivePage.tsx", import.meta.url), "utf8");
 test("regional report is read-only, header-authenticated, and has fixed periods", () => {
   assert.match(app, /path="\/regional-report"/);
   assert.match(app, /path="\/:regionId\/regional-report"/);
@@ -139,4 +140,13 @@ test("Hapcheon network is public read-only, evidence-bounded, and linked for its
   assert.match(page, /navigate\("\/hapcheon\/network-report"\)/);
   for (const label of ["현재 상황", "관광·체험", "음식점", "숙박", "체류 연장·지역 소비"])
     assert.match(mayorPage + readFileSync(new URL("./contextNetwork.ts", import.meta.url), "utf8"), new RegExp(label));
+});
+test("Hapcheon pilot reports quiz, coupon issuance, coupon use and privacy-safe partner connections", () => {
+  for (const label of ["퀴즈 참여", "쿠폰 발급", "쿠폰 사용", "사용 전환율"])
+    assert.match(executivePage + mayorPage, new RegExp(label));
+  assert.match(executivePage, /quiz-coupons\/impact\/hapcheon/);
+  assert.match(mayorPage, /대병면 여행 퀴즈/);
+  assert.match(mayorPage, /익명 쿠폰 발급/);
+  assert.match(mayorPage, /합천 참여업체 사용/);
+  assert.match(mayorPage, /privacyNotice/);
 });

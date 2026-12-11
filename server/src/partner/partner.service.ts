@@ -201,7 +201,10 @@ export class PartnerService implements OnModuleInit {
       anonymousTripId: input.anonymousTripId,
       issuedDate,
     }).lean();
-    if (prior) return this.publicCoupon(prior);
+    if (prior) {
+      await this.recordQuizCompletion(input.regionId, input.anonymousTripId, prior.couponCode);
+      return this.publicCoupon(prior);
+    }
     const row: any = await this.quizCoupons.create({
       couponCode: `HC-${randomBytes(4).toString('hex').toUpperCase()}`,
       regionId: input.regionId,
@@ -212,7 +215,50 @@ export class PartnerService implements OnModuleInit {
       expiresAt: this.couponExpiry(now),
       retentionExpiresAt: new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000),
     });
+    await this.recordQuizCompletion(input.regionId, input.anonymousTripId, row.couponCode);
     return this.publicCoupon(row);
+  }
+  private async recordQuizCompletion(regionId: string, anonymousTripId: string, couponCode: string) {
+    const source = { partnerId: `regional-quiz:${regionId}`, regionId };
+    await Promise.all([
+      this.event('TOURISM_QUIZ_COMPLETED', source, anonymousTripId, { couponCode }, `tourism-quiz:${regionId}:${anonymousTripId}`),
+      this.event('QUIZ_COUPON_ISSUED', source, anonymousTripId, { couponCode }, `quiz-coupon-issued:${couponCode}`),
+    ]);
+  }
+  async quizCouponImpact(regionId: string) {
+    if (regionId !== 'hapcheon') throw new NotFoundException();
+    const [quizParticipations, couponsIssued, couponsUsed, usedRows, partners] = await Promise.all([
+      this.activities.countDocuments({ regionId, eventType: 'TOURISM_QUIZ_COMPLETED' }),
+      this.quizCoupons.countDocuments({ regionId }),
+      this.quizCoupons.countDocuments({ regionId, status: 'REDEEMED' }),
+      this.quizCoupons.find({ regionId, status: 'REDEEMED', redeemedPartnerId: { $exists: true } }).select({ redeemedPartnerId: 1 }).lean(),
+      this.partners.find({ regionId }).select({ partnerId: 1, displayName: 1 }).lean(),
+    ]);
+    const names = new Map(partners.map((partner: any) => [partner.partnerId, partner.displayName]));
+    const totals = new Map<string, number>();
+    for (const row of usedRows as any[]) {
+      if (typeof row.redeemedPartnerId === 'string')
+        totals.set(row.redeemedPartnerId, (totals.get(row.redeemedPartnerId) || 0) + 1);
+    }
+    return {
+      regionId,
+      quizParticipations: Math.max(quizParticipations, couponsIssued),
+      couponsIssued,
+      couponsUsed,
+      useRate: couponsIssued ? Math.round((couponsUsed / couponsIssued) * 1000) / 10 : 0,
+      minimumCellSize: 5,
+      connections: [...totals]
+        .filter(([, total]) => total >= 5)
+        .map(([partnerId, total]) => ({
+          source: '대병면 여행 퀴즈',
+          target: names.get(partnerId) || '합천 참여업체',
+          stage: 'QUIZ_COUPON_REDEEMED',
+          total,
+          unit: '익명 쿠폰 사용 건수',
+        }))
+        .sort((a, b) => b.total - a.total),
+      privacyNotice: '개인정보 없이 집계하며, 업체별 연결은 5건 이상일 때만 공개합니다.',
+    };
   }
   async quizCoupon(code: string) {
     const row: any = await this.quizCoupons.findOne({ couponCode: code }).lean();
@@ -1016,8 +1062,8 @@ export class PartnerService implements OnModuleInit {
     metadata: any = {},
     dedupeKey?: string,
   ) {
-    return this.activities
-      .create({
+    return Promise.resolve(
+      this.activities.create({
         activityId: `activity-${randomUUID()}`,
         eventType,
         partnerId: p.partnerId,
@@ -1026,7 +1072,8 @@ export class PartnerService implements OnModuleInit {
         metadata,
         dedupeKey,
         expiresAt: rawLinkExpiresAt(),
-      })
+      }),
+    )
       .catch((error: any) => {
         if (error?.code === 11000) return undefined;
         throw error;
